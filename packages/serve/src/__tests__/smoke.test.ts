@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -6,7 +6,13 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const entry = join(here, '..', '..', 'dist', 'index.js');
+const installDir = process.env['ONE_API_SMOKE_INSTALL_DIR'];
+const entry = installDir
+  ? join(installDir, 'node_modules', '.bin', '1api')
+  : join(here, '..', '..', 'dist', 'index.js');
+const webDist = installDir
+  ? join(installDir, 'node_modules', '@1api', 'web', 'dist')
+  : join(here, '../../../../apps/web/dist');
 interface Running {
   proc: ChildProcess;
   output: string;
@@ -96,6 +102,14 @@ afterEach(async () => {
 });
 
 describe('serve 真实进程', () => {
+  beforeAll(() => {
+    if (!existsSync(entry) || !existsSync(join(webDist, 'index.html'))) {
+      throw new Error(installDir
+        ? '安装验收需要在同一目录安装全部七个 tarball（含 @1api/web）'
+        : '缺少 serve 或 web 构建产物；请从仓库根目录运行 pnpm test（自动构建）');
+    }
+  });
+
   it('默认启动严格提供已构建 web、健康检查和两个库', async () => {
     const run = launch(['--port', '0']);
     const baseURL = await ready(run);
@@ -113,7 +127,7 @@ describe('serve 真实进程', () => {
   });
 
   it('--no-web 明确禁用 fallback，API 仍提供服务', async () => {
-    const run = launch(['--port', '0', '--no-web'], { ONE_API_ADMIN_ROOT: join(here, '../../../../apps/web/dist') });
+    const run = launch(['--port', '0', '--no-web'], { ONE_API_ADMIN_ROOT: webDist });
     const baseURL = await ready(run);
     expect((await fetch(baseURL + '/admin/')).status).toBe(404);
     expect((await fetch(baseURL + '/healthz')).status).toBe(200);

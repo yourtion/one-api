@@ -64,15 +64,16 @@ pnpm start        # = node apps/server/dist/index.js，单进程同时提供 /ap
 
 ```bash
 pnpm -r typecheck   # 类型检查（需先 pnpm -r build）
-pnpm -r test        # 测试
+pnpm test           # 从干净 checkout 构建并测试（含真实启动）
 pnpm -r build       # 拓扑序构建
 pnpm lint           # oxlint
 pnpm coverage       # core 覆盖率门槛：行 90% / 分支 85%
 pnpm quality        # build + typecheck + test + 发布脚本测试 + coverage + lint
 pnpm release:preflight # 检查版本、包入口与 HTTP/CLI/MCP 版本身份
+pnpm release:pack v0.1.1 /tmp/one-api-pack # 只打包并校验七个 @1api/*，不发布
 ```
 
-npm 自动发布与 Trusted Publisher 一次性配置见 [npm 发包说明](docs/npm-publishing.md)。
+根目录 `one-api` 和 `@1api/docs` 是私有工作区，不要在这些目录直接执行 `npm publish`。七个公开包的手动触发方式与 Trusted Publisher 配置见 [npm 发包说明](docs/npm-publishing.md)。
 
 ## License
 

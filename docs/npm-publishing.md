@@ -2,6 +2,14 @@
 
 七个公开包统一版本，目前工作区版本为 `0.1.1`。发布集合与 `release:preflight` 共用 `scripts/release-preflight.mjs` 的 `publishedDirectories`；私有根包和 `@1api/docs` 不发布。此改动只准备、验证 CI 流程，不代表 npm 后台已绑定，也没有执行真实发布或推送发布 tag。`0.1.1` 仍未发布。
 
+## 先排除根目录 `EPRIVATE`
+
+仓库根目录的 `one-api`（工作区入口）和 `@1api/docs`（文档站）设计为 `private: true`。在这两个目录运行 `npm publish` 得到 `This package has been marked as private` 是预期行为，不应改掉私有标记。真正发布的是下表的七个 `@1api/*` 包，它们已配置公开访问。
+
+从干净 checkout 开始，用项目锁定的 pnpm 9.12.0 和 Node.js 24 运行 `pnpm install --frozen-lockfile` 后，执行 `pnpm test`。该入口会先构建，因为 serve 的集成测试会启动实际 Node 进程并访问编译后的 web 管理界面。若直接执行 `pnpm -r test`，须先 `pnpm build`。
+
+维护者无需为了启用 OIDC 再本地发布一遍已有的 npm 包。核对每包的 Trusted Publisher 后，用下方的版本 tag 手动触发 GitHub Actions；本地打包命令不触发发布。
+
 ## 每个包的一次性设置
 
 维护者登录 npm，在以下七个包的设置页分别添加 GitHub Actions Trusted Publisher：
@@ -57,10 +65,10 @@ helper 从真实 `.tgz` 读取清单和内容，校验包名、版本、公开�
 ```bash
 pnpm quality
 pnpm release:preflight
-node scripts/npm-release.mjs pack v0.1.1 /tmp/one-api-pack
+pnpm release:pack v0.1.1 /tmp/one-api-pack
 ```
 
-`pnpm release` 现在只执行完整质量门、预检并打印 workflow 指引，不会直接递归发布。`pack` 无需创建 tag；workflow 的 `check` 与实际 `publish` 入口会严格校验 Git tag 和 main 归属。
+`pnpm release` 只执行完整质量门、预检并打印 workflow 指引，不会直接递归发布。`pnpm release:pack` 无需创建 tag；它复用发布流程的归档校验，只生成七个公开 tarball。Node.js 24 的 CI 会在工作区外安装这些 tarball，再验证 CLI 版本、HTTP 健康检查和管理界面。workflow 的 `check` 与实际 `publish` 入口会严格校验 Git tag 和 main 归属。
 
 ## 失败与重跑
 
