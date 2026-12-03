@@ -142,6 +142,11 @@ test('dependency and optional dependency topology rejects cycles, omitted packag
 
 test('the authoritative release set contains only seven public packages and checks every version', () => {
   const packages = readPackages();
+  assert.equal(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).private, true);
+  assert.equal(
+    JSON.parse(readFileSync(new URL('../apps/docs/package.json', import.meta.url))).private,
+    true,
+  );
   assert.equal(packages.length, 7);
   assert.ok(
     packages.every((item) => !item.manifest.private && item.manifest.name !== '@1api/docs'),

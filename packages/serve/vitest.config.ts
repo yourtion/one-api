@@ -11,6 +11,8 @@ export default defineConfig({
     },
   },
   test: {
+    // 真实进程测试有多次独立的日志/退出等待；外层时限不能先于这些诊断超时。
+    testTimeout: 40_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

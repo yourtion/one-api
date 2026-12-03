@@ -62,25 +62,25 @@ one-api/
 
 ```bash
 pnpm install
-pnpm -r build      # typecheck 前必须先 build（engine 的 tsconfig project reference 依赖 shared/dist）
-pnpm -r typecheck
-pnpm -r test       # 测试本身无需 build——各包 vitest.config.ts 已配 resolve.alias 直走源码
+pnpm test         # 自动构建 workspace，再执行测试（包括真实 serve 进程）
+pnpm -r typecheck # 复用刚生成的构建产物
 ```
 
-> **test 已无需 build 前置**：shared/engine/server 三包的 `vitest.config.ts` 均配了 `resolve.alias`（`@1api/shared` → 源码、`@1api/engine` → 源码），全新 clone 后 `pnpm install && pnpm -r test` 直接可用。
+> **从干净 checkout 测试用 `pnpm test`**：多数 Vitest 测试通过别名直走源码，但 `@1api/serve` 的真实进程测试需要 `serve/dist` 和 `web/dist`。`pnpm -r test` 只在构建之后运行。
 > **typecheck 仍需先 build**：engine 的 `tsconfig.json` 用 project reference（`references` + `composite`）指向 shared，tsc 依赖 shared 的 `dist/`（已 gitignore）。故 `pnpm -r typecheck` 前须 `pnpm -r build`。详见 overview §8。
 
 **常规命令：**
 
 ```bash
 pnpm -r typecheck   # 全 workspace 类型检查
-pnpm -r test        # 全 workspace 测试
+pnpm test           # 全 workspace 构建与测试
 pnpm -r build       # 拓扑序构建：shared → engine → ...
 pnpm lint           # oxlint .
 pnpm format         # oxfmt --write .
 pnpm coverage       # 六个 core 包覆盖率门槛
 pnpm quality        # build + typecheck + test + test:release + coverage + lint
 pnpm release:preflight # 版本、包入口与 HTTP/CLI/MCP 版本身份检查；不发布
+pnpm release:pack v0.1.1 /tmp/one-api-pack # 从已构建产物打包、校验七个公开包；不发布
 ```
 
 **单包操作：**
